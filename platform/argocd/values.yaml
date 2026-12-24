@@ -1,6 +1,24 @@
 global:
   domain: argocd.nekolabs.cc
-# Local admin login only, no SSO or notifications.
+configs:
+  cm:
+    # GitHub login through the shared Dex (platform/dex). The local admin login
+    # stays on as a fallback.
+    oidc.config: |
+      name: GitHub
+      issuer: https://dex.nekolabs.cc
+      clientID: argocd
+      enablePKCEAuthentication: true
+      # Reject tokens that Dex issued to other apps.
+      allowedAudiences: [argocd]
+      requestedScopes: [openid, profile, email, groups]
+  rbac:
+    # Anyone not listed below can log in but sees nothing.
+    policy.default: ""
+    policy.csv: |
+      g, greyeyelabs:admin, role:admin
+    scopes: "[groups]"
+# The bundled Dex is not used, and there are no notifications.
 dex:
   enabled: false
 notifications:

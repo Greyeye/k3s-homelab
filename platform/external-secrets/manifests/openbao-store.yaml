@@ -1,0 +1,24 @@
+# Lets any namespace read secret/ in OpenBao through an ExternalSecret.
+# OpenBao allows this through its external-secrets role, bound to the
+# external-secrets service account.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: openbao
+  annotations:
+    # Wait for the operator and its webhook before creating the store.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    vault:
+      server: https://bao.nekolabs.cc
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: external-secrets
+          serviceAccountRef:
+            name: external-secrets
+            namespace: external-secrets

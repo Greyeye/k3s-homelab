@@ -1,0 +1,4 @@
+namespace: external-secrets
+repoURL: https://charts.external-secrets.io
+chart: external-secrets
+version: "3.0.0"

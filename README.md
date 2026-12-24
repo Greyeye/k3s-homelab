@@ -50,6 +50,32 @@ Runs as one replica with its data on the TNAS over NFS (192.168.0.11,
 `openbao-unseal` Secret (key `key`) in the `openbao` namespace, created by hand.
 Losing that key makes the data unreadable.
 
+## Secrets
+
+External Secrets Operator copies values from OpenBao's `secret/` store (KV v2)
+into Kubernetes Secrets. Reference them through the `openbao` ClusterSecretStore:
+
+```yaml
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: my-app
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: my-app
+  data:
+    - secretKey: password
+      remoteRef:
+        key: my-app
+        property: password
+```
+
+OpenBao's Kubernetes auth, policy and role are set up by hand, not from Git.
+
 ## Bootstrapping a new cluster
 
 Install each component with Helm, using the versions in the `app.yaml` files, in

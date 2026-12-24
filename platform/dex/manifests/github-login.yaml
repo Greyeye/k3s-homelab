@@ -46,3 +46,22 @@ spec:
   dataFrom:
     - extract:
         key: github
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dex-openbao-client
+  namespace: dex
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: openbao
+  target:
+    name: dex-openbao-client
+  dataFrom:
+    - extract:
+        key: openbao-client

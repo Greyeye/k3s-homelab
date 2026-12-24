@@ -26,7 +26,7 @@ config:
             teams:
               - admin
         teamNameField: slug
-  # Public clients: they use PKCE, so there is no client secret.
+  # Public clients use PKCE, so they have no client secret.
   staticClients:
     - id: argocd
       name: Argo CD
@@ -44,6 +44,14 @@ config:
     - id: kargo-cli
       name: Kargo CLI
       public: true
+    # OpenBao requires a secret. OpenTofu generates it (tofu-homelab).
+    - id: openbao
+      name: OpenBao
+      secretEnv: OPENBAO_CLIENT_SECRET
+      redirectURIs:
+        - https://bao.nekolabs.cc/ui/vault/auth/oidc/oidc/callback
+        # bao login -method=oidc
+        - http://localhost:8250/oidc/callback
 envVars:
   - name: GITHUB_CLIENT_ID
     valueFrom:
@@ -54,6 +62,11 @@ envVars:
     valueFrom:
       secretKeyRef:
         name: dex-github
+        key: client-secret
+  - name: OPENBAO_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: dex-openbao-client
         key: client-secret
 httpRoute:
   enabled: true

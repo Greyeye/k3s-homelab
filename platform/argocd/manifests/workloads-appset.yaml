@@ -21,7 +21,7 @@ spec:
       annotations:
         kargo.akuity.io/authorized-stage: "{{ index .path.segments 1 }}:{{ .path.basename }}"
     spec:
-      project: default
+      project: workloads
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ index .path.segments 1 }}-{{ .path.basename }}"
@@ -58,7 +58,7 @@ spec:
     metadata:
       name: "kargo-{{ index .path.segments 1 }}"
     spec:
-      project: default
+      project: pipelines
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ index .path.segments 1 }}"

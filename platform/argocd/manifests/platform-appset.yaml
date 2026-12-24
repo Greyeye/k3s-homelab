@@ -20,7 +20,7 @@ spec:
     metadata:
       name: "{{ .path.basename }}"
     spec:
-      project: default
+      project: platform
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ .namespace }}"
@@ -65,7 +65,7 @@ spec:
     metadata:
       name: "{{ .path.basename }}"
     spec:
-      project: default
+      project: platform
       destination:
         server: https://kubernetes.default.svc
       source:

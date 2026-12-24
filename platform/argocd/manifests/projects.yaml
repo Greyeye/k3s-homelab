@@ -1,0 +1,61 @@
+# Cluster components. Unrestricted, because they install CRDs and cluster roles.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Cluster components (platform/)
+  sourceRepos: ["*"]
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+# Apps. Only this repo, only <app>-test and <app>-prod namespaces, and no
+# cluster-wide resources except the namespace itself.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Running apps (workloads/<app>/envs/)
+  sourceRepos:
+    - https://github.com/Greyeye/k3s-homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*-test"
+    - server: https://kubernetes.default.svc
+      namespace: "*-prod"
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+# Kargo pipelines. Only this repo and only Kargo resources.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pipelines
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Kargo promotion pipelines (workloads/<app>/kargo/)
+  sourceRepos:
+    - https://github.com/Greyeye/k3s-homelab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: kargo.akuity.io
+      kind: Project
+  namespaceResourceWhitelist:
+    - group: kargo.akuity.io
+      kind: "*"

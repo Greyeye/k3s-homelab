@@ -1,0 +1,51 @@
+# Plans only read the state, so they must run with -lock=false.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: read-state
+  namespace: tofu-state
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: write-state
+  namespace: tofu-state
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, create, update, patch, delete]
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tofu-plan
+  namespace: tofu-state
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: read-state
+subjects:
+  - kind: ServiceAccount
+    name: tofu-plan
+    namespace: arc-runners
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tofu-apply
+  namespace: tofu-state
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: write-state
+subjects:
+  - kind: ServiceAccount
+    name: tofu-apply
+    namespace: arc-runners

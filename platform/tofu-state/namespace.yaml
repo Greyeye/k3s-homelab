@@ -1,0 +1,5 @@
+# Holds OpenTofu state, as encrypted Secrets.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tofu-state

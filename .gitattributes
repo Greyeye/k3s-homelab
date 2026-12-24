@@ -1,2 +1,0 @@
-# Policies are sent to OpenBao as written, so line endings must not change.
-tofu/** text eol=lf

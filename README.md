@@ -27,6 +27,7 @@ MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
 |---|---|
 | 192.168.1.160 | Traefik |
 | 192.168.1.161 | Argo CD |
+| 192.168.1.162 | OpenBao |
 
 TCP and UDP 7946 must be open between all nodes.
 
@@ -41,6 +42,13 @@ external-dns.kubernetes.io/hostname: argocd.nekolabs.cc
 
 It only changes records it created. It reads its own `cloudflare-api-token`
 Secret (key `api-token`) in the `external-dns` namespace, created by hand.
+
+## OpenBao
+
+Runs as one replica with its data on the TNAS over NFS (192.168.0.11,
+/Volume1/k3s/openbao). It unseals itself with a 32-byte static key from the
+`openbao-unseal` Secret (key `key`) in the `openbao` namespace, created by hand.
+Losing that key makes the data unreadable.
 
 ## Bootstrapping a new cluster
 

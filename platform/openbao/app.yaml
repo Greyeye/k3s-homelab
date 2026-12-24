@@ -1,0 +1,4 @@
+namespace: openbao
+repoURL: https://openbao.github.io/openbao-helm
+chart: openbao
+version: "0.30.9"

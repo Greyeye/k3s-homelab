@@ -1,3 +1,7 @@
 crds:
   enabled: true
   keep: true
+# Let's Encrypt sometimes answers a valid order with a false 404. Retry after
+# five minutes instead of an hour; the delay still doubles on each failure.
+extraArgs:
+  - --certificate-request-minimum-backoff-duration=5m

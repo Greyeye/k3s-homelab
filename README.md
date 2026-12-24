@@ -1,44 +1,49 @@
 # k3s-homelab
 
-GitOps config for a three-node k3s homelab cluster.
-
-- `platform/`: cluster components (Helm values and manifests)
-
+GitOps config for a three-node k3s homelab cluster, managed by Argo CD.
 No secrets are stored in this repo.
 
-## cert-manager
+## Layout
 
-```bash
-helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
-  --version v1.22.0 -n cert-manager --create-namespace \
-  -f platform/cert-manager/values.yaml --wait
-kubectl apply -f platform/cert-manager/cluster-issuer-staging.yaml
-kubectl apply -f platform/cert-manager/cluster-issuer-production.yaml
+```
+platform/<name>/
+  app.yaml      # namespace, chart repo, chart, version
+  values.yaml   # Helm values
+  manifests/    # extra manifests, at least one file
 ```
 
-Both issuers read a Cloudflare API token from the `cloudflare-api-token` Secret
-(key `api-token`) in the `cert-manager` namespace, created by hand.
+The `platform` ApplicationSet (`platform/argocd/manifests/platform-appset.yaml`)
+creates one Argo CD Application per `platform/*/app.yaml`. To add a component,
+add a folder. To upgrade one, change `version` in its `app.yaml`.
 
-## MetalLB
+Changes on `main` sync automatically and manual drift is reverted. Pruning is
+off, so resources removed from Git must be deleted by hand.
 
-Gives each `LoadBalancer` service its own LAN IP from 192.168.1.160-192.168.1.200.
+## LAN IPs
 
-```bash
-helm repo add metallb https://metallb.github.io/metallb
-helm upgrade --install metallb metallb/metallb --version 0.16.2 \
-  -n metallb-system --create-namespace -f platform/metallb/values.yaml --wait
-kubectl apply -f platform/metallb/address-pool.yaml
-```
+MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
 
 | IP | Service |
 |---|---|
 | 192.168.1.160 | Traefik |
 | 192.168.1.161 | Argo CD |
 
-## Argo CD
+TCP and UDP 7946 must be open between all nodes.
+
+## Bootstrapping a new cluster
+
+Install each component with Helm, using the versions in the `app.yaml` files, in
+this order: cert-manager, MetalLB, Argo CD. For example:
 
 ```bash
-helm repo add argo https://argoproj.github.io/argo-helm
-helm upgrade --install argocd argo/argo-cd --version 10.20.13 \
-  -n argocd --create-namespace -f platform/argocd/values.yaml --wait
+helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
+  --version v1.22.0 -n cert-manager --create-namespace \
+  -f platform/cert-manager/values.yaml --wait
+```
+
+Create the `cloudflare-api-token` Secret (key `api-token`) in the `cert-manager`
+namespace by hand, then hand over to Argo CD:
+
+```bash
+kubectl apply -f platform/argocd/manifests/platform-appset.yaml
 ```

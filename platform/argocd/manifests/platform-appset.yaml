@@ -37,6 +37,9 @@ spec:
           ref: repo
           path: "{{ .path.path }}/manifests"
       syncPolicy:
+        automated:
+          selfHeal: true
+          prune: false
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true

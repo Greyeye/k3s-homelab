@@ -1,0 +1,4 @@
+namespace: argocd
+repoURL: https://argoproj.github.io/argo-helm
+chart: argo-cd
+version: "10.20.13"

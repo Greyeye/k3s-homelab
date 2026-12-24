@@ -1,0 +1,4 @@
+namespace: cert-manager
+repoURL: quay.io/jetstack/charts
+chart: cert-manager
+version: "v1.22.0"

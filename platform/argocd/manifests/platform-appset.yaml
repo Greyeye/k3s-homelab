@@ -1,0 +1,42 @@
+# Creates one Application per platform/<name>/app.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        revision: main
+        files:
+          - path: platform/*/app.yaml
+  syncPolicy:
+    # Removing an Application must never delete what it deployed.
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      sources:
+        - repoURL: "{{ .repoURL }}"
+          chart: "{{ .chart }}"
+          targetRevision: "{{ .version }}"
+          helm:
+            releaseName: "{{ .path.basename }}"
+            valueFiles:
+              - "$repo/{{ .path.path }}/values.yaml"
+        - repoURL: https://github.com/Greyeye/k3s-homelab.git
+          targetRevision: main
+          ref: repo
+          path: "{{ .path.path }}/manifests"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

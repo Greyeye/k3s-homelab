@@ -36,6 +36,8 @@ server:
         tls_cert_file   = "/openbao/tls/tls.crt"
         tls_key_file    = "/openbao/tls/tls.key"
         tls_auto_reload = true
+        # Do not ask browsers for a client certificate.
+        tls_disable_client_certs = true
       }
 
       storage "pebbledb" {

@@ -1,0 +1,82 @@
+# One Application per workloads/<app>/envs/<stage>, deployed to <app>-<stage>.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        revision: main
+        directories:
+          - path: workloads/*/envs/*
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+      annotations:
+        kargo.akuity.io/authorized-stage: "{{ index .path.segments 1 }}:{{ .path.basename }}"
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ index .path.segments 1 }}-{{ .path.basename }}"
+      source:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: false
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+---
+# One Application per workloads/<app>/kargo: the app's promotion pipeline.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kargo-projects
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        revision: main
+        directories:
+          - path: workloads/*/kargo
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "kargo-{{ index .path.segments 1 }}"
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ index .path.segments 1 }}"
+      source:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: false
+        # Kargo creates the namespace from the Project, so later resources may
+        # need a retry.
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m
+        syncOptions:
+          - ServerSideApply=true

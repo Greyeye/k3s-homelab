@@ -19,6 +19,18 @@ add a folder. To upgrade one, change `version` in its `app.yaml`.
 Changes on `main` sync automatically and manual drift is reverted. Pruning is
 off, so resources removed from Git must be deleted by hand.
 
+## Workloads
+
+```
+workloads/<app>/
+  base/          # shared manifests
+  envs/<stage>/  # Kustomize overlay, deployed to namespace <app>-<stage>
+  kargo/         # Kargo Project, Warehouse and Stages
+```
+
+Kargo watches for new image versions and commits the tag to `envs/<stage>/`.
+For podinfo, `test` is promoted automatically and `prod` by hand in Kargo.
+
 ## LAN IPs
 
 MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
@@ -104,6 +116,8 @@ The Cloudflare tokens are at `secret/cert-manager/cloudflare` and
 `secret/external-dns/cloudflare` (field `api-token`).
 Kargo's admin credentials are at `secret/kargo/admin` (fields `password-hash`, a
 bcrypt hash, and `token-signing-key`).
+The GitHub token Kargo pushes with is at `secret/kargo-shared-resources/github`
+(field `token`).
 
 OpenBao's Kubernetes auth, `eso-namespace` policy and `eso-namespace` role are
 set up by hand, not from Git.

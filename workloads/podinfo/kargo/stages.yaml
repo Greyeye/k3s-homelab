@@ -1,0 +1,76 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: promote
+  namespace: podinfo
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/Greyeye/k3s-homelab.git
+    - name: image
+      value: ghcr.io/stefanprodan/podinfo
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: main
+            path: ./src
+    - uses: kustomize-set-image
+      as: update
+      config:
+        path: ./src/workloads/${{ ctx.project }}/envs/${{ ctx.stage }}
+        images:
+          - image: ${{ vars.image }}
+            tag: ${{ imageFrom(vars.image).Tag }}
+    - uses: git-commit
+      config:
+        path: ./src
+        message: "Promote ${{ ctx.project }} ${{ ctx.stage }} to ${{ imageFrom(vars.image).Tag }}"
+    - uses: git-push
+      config:
+        path: ./src
+    # No desiredRevision: both stages follow main, which also gets other commits.
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.project }}-${{ ctx.stage }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: test
+  namespace: podinfo
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: podinfo
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: promote
+          as: promote
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: podinfo
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: podinfo
+      sources:
+        stages:
+          - test
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: promote
+          as: promote

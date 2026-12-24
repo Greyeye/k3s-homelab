@@ -102,6 +102,8 @@ spec:
 
 The Cloudflare tokens are at `secret/cert-manager/cloudflare` and
 `secret/external-dns/cloudflare` (field `api-token`).
+Kargo's admin credentials are at `secret/kargo/admin` (fields `password-hash`, a
+bcrypt hash, and `token-signing-key`).
 
 OpenBao's Kubernetes auth, `eso-namespace` policy and `eso-namespace` role are
 set up by hand, not from Git.
@@ -126,7 +128,6 @@ the first time. External Secrets takes them over later.
 | `cert-manager` | `cloudflare-api-token` | `api-token` |
 | `external-dns` | `cloudflare-api-token` | `api-token` |
 | `openbao` | `openbao-unseal` | `key` |
-| `kargo` | `kargo-api` | `ADMIN_ACCOUNT_PASSWORD_HASH`, `ADMIN_ACCOUNT_TOKEN_SIGNING_KEY` |
 
 Then hand over to Argo CD:
 

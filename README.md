@@ -12,6 +12,8 @@ platform/<name>/
   manifests/    # extra manifests, at least one file
 ```
 
+Components without a Helm chart have a `kustomization.yaml` instead of `app.yaml`.
+
 The `platform` ApplicationSet (`platform/argocd/manifests/platform-appset.yaml`)
 creates one Argo CD Application per `platform/*/app.yaml`. To add a component,
 add a folder. To upgrade one, change `version` in its `app.yaml`.
@@ -44,9 +46,35 @@ MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
 
 TCP and UDP 7946 must be open between all nodes.
 
+## HTTP routing
+
+Web apps share the `lan` Gateway in the `gateway` namespace, served by Traefik on
+192.168.1.160. It holds a wildcard certificate for `*.nekolabs.cc` and redirects
+HTTP to HTTPS, so an app only needs an HTTPRoute:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app
+spec:
+  parentRefs:
+    - name: lan
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - my-app.nekolabs.cc
+  rules:
+    - backendRefs:
+        - name: my-app
+          port: 80
+```
+
+k3s installs Traefik; `platform/traefik/traefik-config.yaml` overrides its values.
+
 ## DNS
 
-ExternalDNS creates Cloudflare records in nekolabs.cc. Ingress hostnames are
+ExternalDNS creates Cloudflare records in nekolabs.cc. HTTPRoute hostnames are
 picked up automatically; a LoadBalancer service needs an annotation:
 
 ```yaml

@@ -1,0 +1,6 @@
+# Gateway API CRDs. k3s must run with "disable: gateway-api-crd" so that it does
+# not manage them too. Check which version Traefik supports before upgrading.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml

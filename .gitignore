@@ -5,3 +5,9 @@
 .env*
 kubeconfig*
 *.secret.yaml
+
+# OpenTofu
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars

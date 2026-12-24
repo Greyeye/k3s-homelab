@@ -77,6 +77,22 @@ Runs as one replica with its data on the TNAS over NFS (192.168.0.11,
 `openbao-unseal` Secret (key `key`) in the `openbao` namespace, created by hand.
 Losing that key makes the data unreadable.
 
+## OpenTofu
+
+`tofu/openbao/` manages OpenBao's policies, Kubernetes login and secret store.
+Argo CD does not apply it; run it by hand from PowerShell:
+
+```powershell
+cd tofu/openbao
+$env:TF_VAR_state_passphrase = [Net.NetworkCredential]::new('', (Read-Host 'State passphrase' -AsSecureString)).Password
+$env:TERRAFORM_VAULT_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'OpenBao password' -AsSecureString)).Password
+tofu init
+tofu plan -out openbao.tfplan
+tofu apply openbao.tfplan
+```
+
+Secret values and user logins are not managed here. The state is encrypted.
+
 ## Bootstrapping a new cluster
 
 Install each component with Helm, using the versions in the `app.yaml` files, in

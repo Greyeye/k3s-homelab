@@ -101,5 +101,6 @@ the first time. External Secrets takes them over later.
 Then hand over to Argo CD:
 
 ```bash
+kubectl apply -f platform/argocd/manifests/projects.yaml
 kubectl apply -f platform/argocd/manifests/platform-appset.yaml
 ```

@@ -5,6 +5,17 @@ api:
   argocd:
     urls:
       "": https://argocd.nekolabs.cc
+  # GitHub login through the shared Dex (platform/dex). The local admin login
+  # stays on as a fallback.
+  oidc:
+    enabled: true
+    issuerURL: https://dex.nekolabs.cc
+    clientID: kargo
+    cliClientID: kargo-cli
+    admins:
+      claims:
+        groups:
+          - greyeyelabs:admin
   rollouts:
     integrationEnabled: false
   tls:

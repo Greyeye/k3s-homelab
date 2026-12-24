@@ -8,6 +8,9 @@ config:
       inCluster: true
   web:
     http: 0.0.0.0:5556
+    # Kargo's login page calls Dex from the browser.
+    allowedOrigins:
+      - https://kargo.nekolabs.cc
   oauth2:
     skipApprovalScreen: true
   connectors:
@@ -32,6 +35,15 @@ config:
         - https://argocd.nekolabs.cc/auth/callback
         # argocd login --sso
         - http://localhost:8085/auth/callback
+    - id: kargo
+      name: Kargo
+      public: true
+      redirectURIs:
+        - https://kargo.nekolabs.cc/login
+    # No redirect URIs: Dex then only allows localhost, on any port.
+    - id: kargo-cli
+      name: Kargo CLI
+      public: true
 envVars:
   - name: GITHUB_CLIENT_ID
     valueFrom:

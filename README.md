@@ -13,9 +13,10 @@ helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
   --version v1.22.0 -n cert-manager --create-namespace \
   -f platform/cert-manager/values.yaml --wait
 kubectl apply -f platform/cert-manager/cluster-issuer-staging.yaml
+kubectl apply -f platform/cert-manager/cluster-issuer-production.yaml
 ```
 
-The issuer reads a Cloudflare API token from the `cloudflare-api-token` Secret
+Both issuers read a Cloudflare API token from the `cloudflare-api-token` Secret
 (key `api-token`) in the `cert-manager` namespace, created by hand.
 
 ## MetalLB

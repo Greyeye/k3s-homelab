@@ -6,6 +6,12 @@ dex:
 notifications:
   enabled: false
 server:
+  certificate:
+    enabled: true
+    issuer:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: letsencrypt-production
   service:
     type: LoadBalancer
     annotations:

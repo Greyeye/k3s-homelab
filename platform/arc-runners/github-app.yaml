@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-reader
+  namespace: arc-runners
+---
+# Has its own secret store and role in OpenBao, not the shared one.
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao
+  namespace: arc-runners
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    vault:
+      server: https://bao.nekolabs.cc
+      path: arc-runners
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: arc-runners
+          serviceAccountRef:
+            name: openbao-reader
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: github-app
+  namespace: arc-runners
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: openbao
+  target:
+    name: github-app
+    template:
+      # trim: GitHub rejects the IDs if they were pasted with a line break.
+      data:
+        github_app_id: "{{ .github_app_id | trim }}"
+        github_app_installation_id: "{{ .github_app_installation_id | trim }}"
+        github_app_private_key: "{{ .github_app_private_key }}"
+  dataFrom:
+    - extract:
+        key: github

@@ -1,0 +1,22 @@
+# Runs plans for pull requests. Jobs select it with "runs-on: tofu-plan".
+githubConfigUrl: https://github.com/Greyeye/tofu-homelab
+githubConfigSecret: github-app
+minRunners: 0
+maxRunners: 1
+# Argo CD renders without cluster access, so the chart cannot look this up.
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-controller-gha-rs-controller
+template:
+  spec:
+    serviceAccountName: tofu-plan
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi

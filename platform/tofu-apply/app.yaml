@@ -1,0 +1,4 @@
+namespace: arc-runners
+repoURL: ghcr.io/actions/actions-runner-controller-charts
+chart: gha-runner-scale-set
+version: "0.15.1"

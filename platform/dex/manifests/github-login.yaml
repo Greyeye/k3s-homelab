@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-reader
+  namespace: dex
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+# Has its own secret store and role in OpenBao, not the shared one.
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao
+  namespace: dex
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider:
+    vault:
+      server: https://bao.nekolabs.cc
+      path: dex
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: dex
+          serviceAccountRef:
+            name: openbao-reader
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dex-github
+  namespace: dex
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: openbao
+  target:
+    name: dex-github
+  dataFrom:
+    - extract:
+        key: github

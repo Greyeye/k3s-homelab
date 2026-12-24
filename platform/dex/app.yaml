@@ -1,0 +1,4 @@
+namespace: dex
+repoURL: https://charts.dexidp.io
+chart: dex
+version: "0.26.0"

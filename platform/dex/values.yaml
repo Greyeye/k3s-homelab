@@ -1,0 +1,59 @@
+# Shared login service. People sign in with GitHub; only members of the admin
+# team in greyeyelabs are let in, and apps see the group "greyeyelabs:admin".
+config:
+  issuer: https://dex.nekolabs.cc
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+  web:
+    http: 0.0.0.0:5556
+  oauth2:
+    skipApprovalScreen: true
+  connectors:
+    - type: github
+      id: github
+      name: GitHub
+      config:
+        clientID: $GITHUB_CLIENT_ID
+        clientSecret: $GITHUB_CLIENT_SECRET
+        redirectURI: https://dex.nekolabs.cc/callback
+        orgs:
+          - name: greyeyelabs
+            teams:
+              - admin
+        teamNameField: slug
+  # Public clients: they use PKCE, so there is no client secret.
+  staticClients:
+    - id: argocd
+      name: Argo CD
+      public: true
+      redirectURIs:
+        - https://argocd.nekolabs.cc/auth/callback
+        # argocd login --sso
+        - http://localhost:8085/auth/callback
+envVars:
+  - name: GITHUB_CLIENT_ID
+    valueFrom:
+      secretKeyRef:
+        name: dex-github
+        key: client-id
+  - name: GITHUB_CLIENT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: dex-github
+        key: client-secret
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: lan
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - dex.nekolabs.cc
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

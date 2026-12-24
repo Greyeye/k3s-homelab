@@ -1,0 +1,19 @@
+provider:
+  name: cloudflare
+env:
+  - name: CF_API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: cloudflare-api-token
+        key: api-token
+sources:
+  - service
+  - ingress
+domainFilters:
+  - nekolabs.cc
+# Create, update and delete records, but only those marked as owned by this
+# cluster through a TXT record. Records made by hand are left alone.
+policy: sync
+registry: txt
+txtOwnerId: k3s-homelab
+txtPrefix: extdns-

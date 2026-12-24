@@ -30,6 +30,18 @@ MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
 
 TCP and UDP 7946 must be open between all nodes.
 
+## DNS
+
+ExternalDNS creates Cloudflare records in nekolabs.cc. Ingress hostnames are
+picked up automatically; a LoadBalancer service needs an annotation:
+
+```yaml
+external-dns.kubernetes.io/hostname: argocd.nekolabs.cc
+```
+
+It only changes records it created. It reads its own `cloudflare-api-token`
+Secret (key `api-token`) in the `external-dns` namespace, created by hand.
+
 ## Bootstrapping a new cluster
 
 Install each component with Helm, using the versions in the `app.yaml` files, in

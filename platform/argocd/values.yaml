@@ -16,3 +16,4 @@ server:
     type: LoadBalancer
     annotations:
       metallb.io/loadBalancerIPs: 192.168.1.161
+      external-dns.kubernetes.io/hostname: argocd.nekolabs.cc

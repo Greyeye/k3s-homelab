@@ -28,6 +28,7 @@ MetalLB assigns addresses from 192.168.1.160-192.168.1.200.
 | 192.168.1.160 | Traefik |
 | 192.168.1.161 | Argo CD |
 | 192.168.1.162 | OpenBao |
+| 192.168.1.163 | Kargo |
 
 TCP and UDP 7946 must be open between all nodes.
 
@@ -125,6 +126,7 @@ the first time. External Secrets takes them over later.
 | `cert-manager` | `cloudflare-api-token` | `api-token` |
 | `external-dns` | `cloudflare-api-token` | `api-token` |
 | `openbao` | `openbao-unseal` | `key` |
+| `kargo` | `kargo-api` | `ADMIN_ACCOUNT_PASSWORD_HASH`, `ADMIN_ACCOUNT_TOKEN_SIGNING_KEY` |
 
 Then hand over to Argo CD:
 

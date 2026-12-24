@@ -1,0 +1,63 @@
+# The Kargo API only reads its certificate at startup, so restart it weekly to
+# pick up renewals.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kargo-api-restart
+  namespace: kargo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kargo-api-restart
+  namespace: kargo
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [kargo-api]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kargo-api-restart
+  namespace: kargo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kargo-api-restart
+subjects:
+  - kind: ServiceAccount
+    name: kargo-api-restart
+    namespace: kargo
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kargo-api-restart
+  namespace: kargo
+spec:
+  schedule: "0 18 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          serviceAccountName: kargo-api-restart
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: kubectl
+              image: registry.k8s.io/kubectl:v1.37.4
+              args: [rollout, restart, deployment/kargo-api, -n, kargo]
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]

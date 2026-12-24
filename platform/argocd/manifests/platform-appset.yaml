@@ -43,3 +43,38 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+---
+# Same, for components without a Helm chart: platform/<name>/kustomization.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-kustomize
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        revision: main
+        files:
+          - path: platform/*/kustomization.yaml
+  syncPolicy:
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .path.basename }}"
+    spec:
+      project: default
+      destination:
+        server: https://kubernetes.default.svc
+      source:
+        repoURL: https://github.com/Greyeye/k3s-homelab.git
+        targetRevision: main
+        path: "{{ .path.path }}"
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: false
+        syncOptions:
+          - ServerSideApply=true

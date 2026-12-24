@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-nekolabs-cc
+  namespace: gateway
+spec:
+  secretName: wildcard-nekolabs-cc-tls
+  dnsNames:
+    - "*.nekolabs.cc"
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-production
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: lan
+  namespace: gateway
+spec:
+  gatewayClassName: traefik
+  listeners:
+    # Ports are Traefik's internal ones; its service exposes them as 80 and 443.
+    - name: http
+      port: 8000
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      port: 8443
+      protocol: HTTPS
+      hostname: "*.nekolabs.cc"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: wildcard-nekolabs-cc-tls
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: redirect-to-https
+  namespace: gateway
+  annotations:
+    external-dns.kubernetes.io/controller: ignore
+spec:
+  parentRefs:
+    - name: lan
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 301

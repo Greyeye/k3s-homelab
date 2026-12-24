@@ -1,0 +1,17 @@
+# k3s installs and upgrades Traefik; this only overrides its Helm values.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |
+    providers:
+      kubernetesGateway:
+        enabled: true
+    # The Gateway is defined in gateway.yaml instead.
+    gateway:
+      enabled: false
+    service:
+      annotations:
+        metallb.io/loadBalancerIPs: 192.168.1.160

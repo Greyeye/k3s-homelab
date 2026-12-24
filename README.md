@@ -53,28 +53,55 @@ Losing that key makes the data unreadable.
 ## Secrets
 
 External Secrets Operator copies values from OpenBao's `secret/` store (KV v2)
-into Kubernetes Secrets. Reference them through the `openbao` ClusterSecretStore:
+into Kubernetes Secrets. Each namespace can read only `secret/<namespace>/*`.
+A namespace that needs secrets gets its own service account and store:
 
 ```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-reader
+  namespace: my-app
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao
+  namespace: my-app
+spec:
+  provider:
+    vault:
+      server: https://bao.nekolabs.cc
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: eso-namespace
+          serviceAccountRef:
+            name: openbao-reader
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: my-app
+  name: database
+  namespace: my-app
 spec:
   refreshInterval: 1h
   secretStoreRef:
-    kind: ClusterSecretStore
+    kind: SecretStore
     name: openbao
   target:
-    name: my-app
+    name: database
   data:
     - secretKey: password
       remoteRef:
-        key: my-app
+        key: my-app/database
         property: password
 ```
 
-OpenBao's Kubernetes auth, policy and role are set up by hand, not from Git.
+OpenBao's Kubernetes auth, `eso-namespace` policy and `eso-namespace` role are
+set up by hand, not from Git.
 
 ## Bootstrapping a new cluster
 

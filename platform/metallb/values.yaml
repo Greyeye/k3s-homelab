@@ -1,0 +1,9 @@
+# Layer 2 mode only, so no BGP components.
+frrk8s:
+  enabled: false
+speaker:
+  # Off because firewalld on the nodes is not open for port 7946. If speakers
+  # cannot reach each other, several nodes may announce the same IP. Failover
+  # then follows Kubernetes node status, which is slower.
+  memberlist:
+    enabled: false

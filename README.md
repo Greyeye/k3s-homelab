@@ -40,8 +40,7 @@ picked up automatically; a LoadBalancer service needs an annotation:
 external-dns.kubernetes.io/hostname: argocd.nekolabs.cc
 ```
 
-It only changes records it created. It reads its own `cloudflare-api-token`
-Secret (key `api-token`) in the `external-dns` namespace, created by hand.
+It only changes records it created.
 
 ## OpenBao
 
@@ -100,6 +99,9 @@ spec:
         property: password
 ```
 
+The Cloudflare tokens are at `secret/cert-manager/cloudflare` and
+`secret/external-dns/cloudflare` (field `api-token`).
+
 OpenBao's Kubernetes auth, `eso-namespace` policy and `eso-namespace` role are
 set up by hand, not from Git.
 
@@ -114,8 +116,17 @@ helm upgrade --install cert-manager oci://quay.io/jetstack/charts/cert-manager \
   -f platform/cert-manager/values.yaml --wait
 ```
 
-Create the `cloudflare-api-token` Secret (key `api-token`) in the `cert-manager`
-namespace by hand, then hand over to Argo CD:
+Create these Secrets by hand. OpenBao needs a certificate and a DNS record before
+External Secrets can reach it, so the Cloudflare tokens cannot come from OpenBao
+the first time. External Secrets takes them over later.
+
+| Namespace | Secret | Key |
+|---|---|---|
+| `cert-manager` | `cloudflare-api-token` | `api-token` |
+| `external-dns` | `cloudflare-api-token` | `api-token` |
+| `openbao` | `openbao-unseal` | `key` |
+
+Then hand over to Argo CD:
 
 ```bash
 kubectl apply -f platform/argocd/manifests/platform-appset.yaml

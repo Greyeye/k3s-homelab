@@ -1,0 +1,9 @@
+# Deploys the tallyman chart from ghcr.io, plus what this cluster adds around it
+# (route and secrets). Kargo updates the dependency version.
+apiVersion: v2
+name: tallyman-env
+version: 0.0.0
+dependencies:
+  - name: tallyman
+    repository: oci://ghcr.io/greyeye/charts
+    version: 0.1.0

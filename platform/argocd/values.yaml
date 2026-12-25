@@ -12,11 +12,16 @@ configs:
       # Reject tokens that Dex issued to other apps.
       allowedAudiences: [argocd]
       requestedScopes: [openid, profile, email, groups]
+    # API-only account for Tallyman. Create its token by hand and store it in
+    # OpenBao: argocd account generate-token --account tallyman
+    accounts.tallyman: apiKey
   rbac:
     # Anyone not listed below can log in but sees nothing.
     policy.default: ""
     policy.csv: |
       g, greyeyelabs:admin, role:admin
+      # Tallyman may read what apps render, and nothing else.
+      p, tallyman, applications, get, workloads/*, allow
     scopes: "[groups]"
 # The bundled Dex is not used, and there are no notifications.
 dex:

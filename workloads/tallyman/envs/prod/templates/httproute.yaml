@@ -1,0 +1,16 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tallyman
+spec:
+  parentRefs:
+    - name: lan
+      namespace: gateway
+      sectionName: https
+  hostnames:
+    - {{ .Values.hostname }}
+  rules:
+    - backendRefs:
+        # The tallyman chart names its Service after the release (the Argo CD app).
+        - name: {{ .Release.Name }}
+          port: 80

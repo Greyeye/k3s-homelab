@@ -1,0 +1,9 @@
+# Served by Traefik on the shared lan Gateway; its wildcard certificate covers it.
+hostname: tallyman-test.nekolabs.cc
+
+# Values for the tallyman chart.
+tallyman:
+  config:
+    repoURL: https://github.com/Greyeye/k3s-homelab.git
+    argocdURL: https://argocd.nekolabs.cc
+    rulesPath: ignore-rules.yaml

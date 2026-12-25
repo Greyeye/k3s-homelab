@@ -33,6 +33,26 @@ workloads/<app>/
 Kargo watches for new image versions and commits the tag to `envs/<stage>/`.
 For podinfo, `test` is promoted automatically and `prod` by hand in Kargo.
 
+## Tallyman
+
+Validates Kargo promotions by diffing rendered manifests (source:
+github.com/Greyeye/tallyman). It runs as `tallyman-test` (tallyman-test.nekolabs.cc)
+and `tallyman` (tallyman.nekolabs.cc). Each `workloads/tallyman/envs/<stage>` is a
+small chart that depends on the `oci://ghcr.io/greyeye/charts/tallyman` chart, so Kargo
+promotes new releases by changing the dependency version. Tallyman's own promotions
+are not validated by Tallyman.
+
+Create these by hand for each of `tallyman-test` and `tallyman-prod`, in OpenBao at
+`secret/<namespace>/config`:
+
+| Key | Value |
+|---|---|
+| `token` | Random string. Kargo sends it in `X-Tallyman-Token`. |
+| `argocd-token` | `argocd account generate-token --account tallyman` (read-only account in `platform/argocd/values.yaml`). |
+
+The image and chart packages on ghcr.io must be public, or Argo CD and the cluster need pull credentials.
+Rules for what counts as an expected change are in `ignore-rules.yaml`.
+
 ## HTTP routing
 
 Web apps share the `lan` Gateway in the `gateway` namespace, served by Traefik on

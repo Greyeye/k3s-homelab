@@ -1,0 +1,13 @@
+# Tallyman's own releases: the Helm chart, whose appVersion sets the image tag.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: tallyman
+  namespace: tallyman
+spec:
+  interval: 30m
+  subscriptions:
+    - chart:
+        repoURL: oci://ghcr.io/greyeye/charts/tallyman
+        semverConstraint: ">=0.1.0"
+        discoveryLimit: 5

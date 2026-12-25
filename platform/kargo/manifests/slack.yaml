@@ -1,0 +1,27 @@
+# Lets every Kargo project post to Slack: sharedSecret('slack') has the bot
+# token and the channel ID.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: slack
+  namespace: kargo-shared-resources
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: openbao
+  target:
+    name: slack
+    template:
+      metadata:
+        labels:
+          kargo.akuity.io/cred-type: generic
+      data:
+        token: "{{ .token | trim }}"
+        channel: "{{ .channel | trim }}"
+  dataFrom:
+    - extract:
+        key: kargo-shared-resources/slack

@@ -9,6 +9,9 @@ spec:
       value: https://github.com/Greyeye/k3s-homelab.git
     - name: image
       value: ghcr.io/stefanprodan/podinfo
+    # The stage that waits for a manual promotion after this one.
+    - name: nextStage
+      value: none
   steps:
     - uses: git-clone
       config:
@@ -35,6 +38,61 @@ spec:
       config:
         apps:
           - name: ${{ ctx.project }}-${{ ctx.stage }}
+    - uses: http
+      if: ${{ success() }}
+      # A Slack problem must not fail the promotion.
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":white_check_mark: *" + ctx.project + " " + imageFrom(vars.image).Tag + "* is on *" + ctx.stage + "*"
+              + (vars.nextStage == "none" ? "." : " and ready to promote to *" + vars.nextStage + "*.")
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "|Open Kargo>"
+          }) }}
+        # Slack answers 200 even for errors.
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+    - uses: http
+      if: ${{ failure() }}
+      # A Slack problem must not fail the promotion.
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":x: Promoting *" + ctx.project + " " + imageFrom(vars.image).Tag + "* to *" + ctx.stage + "* failed."
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "/promotion/" + ctx.promotion + "|See why>"
+          }) }}
+        # Slack answers 200 even for errors.
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
@@ -54,6 +112,9 @@ spec:
         - task:
             name: promote
           as: promote
+          vars:
+            - name: nextStage
+              value: prod
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage

@@ -1,0 +1,105 @@
+# Copies the state Secrets to the NAS every night and keeps the last 30 files.
+# The state in them is still encrypted. The folder must already exist.
+#
+# To restore: kubectl create -f <file>
+# (use "kubectl replace -f" if the Secret still exists)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: state-backup
+  namespace: tofu-state
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: state-backup
+  namespace: tofu-state
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: read-state
+subjects:
+  - kind: ServiceAccount
+    name: state-backup
+    namespace: tofu-state
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: state-backup
+  namespace: tofu-state
+spec:
+  schedule: "30 3 * * *"
+  timeZone: Australia/Brisbane
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          serviceAccountName: state-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: alpine/kubectl:1.37.4
+              command: [/bin/sh, -euc]
+              args:
+                - |
+                  umask 077
+                  file="/backup/tofu-state-$(date -u +%Y%m%dT%H%M%SZ).yaml"
+                  kubectl get secrets -n tofu-state -l tfstate=true -o go-template="$TEMPLATE" > "$file.tmp"
+                  # Never let an empty backup push out a good one.
+                  grep -Eq '^  tfstate: .{100,}' "$file.tmp"
+                  mv "$file.tmp" "$file"
+                  ls -1 /backup/tofu-state-*.yaml | sort -r | tail -n +31 | xargs -r rm --
+                  echo "saved $file ($(wc -c < "$file") bytes), $(ls -1 /backup/tofu-state-*.yaml | wc -l) kept"
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: TEMPLATE
+                  value: |
+                    {{range .items}}---
+                    apiVersion: v1
+                    kind: Secret
+                    type: {{.type}}
+                    metadata:
+                      name: {{.metadata.name}}
+                      namespace: {{.metadata.namespace}}
+                      labels:
+                    {{- range $k, $v := .metadata.labels}}
+                        {{$k}}: "{{$v}}"
+                    {{- end}}
+                      annotations:
+                        encoding: gzip
+                    data:
+                    {{- range $k, $v := .data}}
+                      {{$k}}: {{$v}}
+                    {{- end}}
+                    {{end}}
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              nfs:
+                server: 192.168.0.11
+                path: /Volume1/k3s/backups/tofu-state

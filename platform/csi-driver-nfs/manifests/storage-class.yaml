@@ -1,0 +1,19 @@
+# Creates a folder on the NAS for each claim. Not for databases: they need
+# file ownership and locking that this share does not give, so use local-path.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: nfs
+provisioner: nfs.csi.k8s.io
+parameters:
+  server: 192.168.0.11
+  share: /Volume1/k3s
+  subDir: volumes/${pvc.metadata.namespace}/${pvc.metadata.name}-${pv.metadata.name}
+  # Deleting a claim renames its folder instead of removing the data.
+  onDelete: archive
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true
+mountOptions:
+  - nfsvers=4.1
+  - hard

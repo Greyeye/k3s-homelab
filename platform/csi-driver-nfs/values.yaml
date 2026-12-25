@@ -1,0 +1,6 @@
+feature:
+  # The NAS maps every user to guest, so files cannot change owner.
+  fsGroupPolicy: None
+controller:
+  # Volume snapshots are not used.
+  enableSnapshotter: false

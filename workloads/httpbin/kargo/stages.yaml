@@ -74,8 +74,12 @@ spec:
         outputs:
           - name: result
             fromExpression: response.body.result
+          # One line per unexpected change, e.g. "Deployment/ns/app spec.replicas: 1 → 2".
           - name: reasons
             fromExpression: response.body.reasons
+          # The whole report as Markdown (Tallyman 0.2.0 and later).
+          - name: markdown
+            fromExpression: response.body.markdown
     # pass: straight to main. The local branch is main, with the candidate commit.
     - uses: git-push
       as: push-main
@@ -91,12 +95,13 @@ spec:
         sourceBranch: ${{ task.outputs.candidate.branch }}
         targetBranch: main
         title: "Review: promote ${{ ctx.project }} ${{ ctx.stage }} to ${{ chartFrom(vars.chart, vars.chartName).Version }}"
+        # The file changes in this PR are only the chart version: what that
+        # changes in the cluster is in Tallyman's report.
         description: |
-          Tallyman flagged this promotion for review.
+          ${{ task.outputs.validate.markdown ?? ("Tallyman flagged this promotion for review:\n\n- " + join(task.outputs.validate.reasons, "\n- ")) }}
 
-          ${{ join(task.outputs.validate.reasons, "\n") }}
-
-          Merging promotes it; closing it without merging fails the promotion.
+          ---
+          Merging promotes ${{ chartFrom(vars.chart, vars.chartName).Version }} to ${{ ctx.stage }}; closing this PR without merging fails the promotion.
           Kargo promotion: ${{ ctx.uiBaseUrl }}/project/${{ ctx.project }}/promotion/${{ ctx.promotion }}
     - uses: http
       as: slack-review
@@ -119,9 +124,9 @@ spec:
           ${{ quote({
             "channel": sharedSecret('slack').channel,
             "unfurl_links": false,
-            "text": ":mag: *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* needs a review before it goes to *" + ctx.stage + "*: "
-              + join(task.outputs.validate.reasons, "; ")
-              + " <" + task.outputs['open-pr'].pr.url + "|Open PR>"
+            "text": ":mag: *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* needs a review before it goes to *" + ctx.stage + "*."
+              + " <" + task.outputs['open-pr'].pr.url + "|Open PR>\n"
+              + join(map(task.outputs.validate.reasons, {"• " + #}), "\n")
           }) }}
         # Slack answers 200 even for errors.
         failureExpression: response.status == 200 && response.body.ok != true

@@ -1,0 +1,69 @@
+# Copies the homelab root CA (OpenBao pki, tofu-homelab openbao/pki.tf) into a
+# ConfigMap in every namespace. The certificate is public; it expires in 2046.
+#
+# homelab-ca         key ca.crt: only the homelab root. For settings that take
+#                    the CA of one service, e.g. a client's caFile.
+# homelab-ca-bundle  key ca-certificates.crt: the public CAs (Debian's) plus the
+#                    homelab root. Mount it over /etc/ssl/certs/ca-certificates.crt,
+#                    or point SSL_CERT_FILE at it, to trust both.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: homelab-ca
+  annotations:
+    # The CRD comes with the chart in this same Application.
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sources:
+    - inLine: |
+        -----BEGIN CERTIFICATE-----
+        MIICdTCCAfqgAwIBAgIUVWPgxv3ZKUccqDVQHMXaVOefE0AwCgYIKoZIzj0EAwMw
+        LjERMA8GA1UEChMIbmVrb2xhYnMxGTAXBgNVBAMTEG5la29sYWJzIFJvb3QgQ0Ew
+        HhcNMjYxMjI2MjIxNzM0WhcNNDYxMjIxMjIxODA0WjAuMREwDwYDVQQKEwhuZWtv
+        bGFiczEZMBcGA1UEAxMQbmVrb2xhYnMgUm9vdCBDQTB2MBAGByqGSM49AgEGBSuB
+        BAAiA2IABFYfq9RWaQ+Odl8EgAmZNk1eHTFyMYemzUQGxJvfCLAC4i6avPMJtsq/
+        YcQnkryLapAXkwv8+qzB1X1flhjlX6iSNfF3PCozqxJkVG0Jw5oUjAKq7GBHi/W2
+        WRP8gf3IDKOB2DCB1TAOBgNVHQ8BAf8EBAMCAQYwDwYDVR0TAQH/BAUwAwEB/zAd
+        BgNVHQ4EFgQUlxlv6Kyk+sumyaeeQnM/VohpsnswHwYDVR0jBBgwFoAUlxlv6Kyk
+        +sumyaeeQnM/VohpsnswPQYIKwYBBQUHAQEEMTAvMC0GCCsGAQUFBzAChiFodHRw
+        czovL2Jhby5uZWtvbGFicy5jYy92MS9wa2kvY2EwMwYDVR0fBCwwKjAooCagJIYi
+        aHR0cHM6Ly9iYW8ubmVrb2xhYnMuY2MvdjEvcGtpL2NybDAKBggqhkjOPQQDAwNp
+        ADBmAjEAqWDc5l33iyxmBUC/FIm1nN3P86ppLXMuUbOzLeUhFutDsOfVKuz0zUuK
+        Dcu66R/EAjEAmgw6NKgixFTuzZcE9UfBSflzvV7Sixbwbth+PK3pDongRmXhXrqW
+        /ZRcco4hg9wI
+        -----END CERTIFICATE-----
+  target:
+    configMap:
+      key: ca.crt
+---
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: homelab-ca-bundle
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sources:
+    - useDefaultCAs: true
+    - inLine: |
+        -----BEGIN CERTIFICATE-----
+        MIICdTCCAfqgAwIBAgIUVWPgxv3ZKUccqDVQHMXaVOefE0AwCgYIKoZIzj0EAwMw
+        LjERMA8GA1UEChMIbmVrb2xhYnMxGTAXBgNVBAMTEG5la29sYWJzIFJvb3QgQ0Ew
+        HhcNMjYxMjI2MjIxNzM0WhcNNDYxMjIxMjIxODA0WjAuMREwDwYDVQQKEwhuZWtv
+        bGFiczEZMBcGA1UEAxMQbmVrb2xhYnMgUm9vdCBDQTB2MBAGByqGSM49AgEGBSuB
+        BAAiA2IABFYfq9RWaQ+Odl8EgAmZNk1eHTFyMYemzUQGxJvfCLAC4i6avPMJtsq/
+        YcQnkryLapAXkwv8+qzB1X1flhjlX6iSNfF3PCozqxJkVG0Jw5oUjAKq7GBHi/W2
+        WRP8gf3IDKOB2DCB1TAOBgNVHQ8BAf8EBAMCAQYwDwYDVR0TAQH/BAUwAwEB/zAd
+        BgNVHQ4EFgQUlxlv6Kyk+sumyaeeQnM/VohpsnswHwYDVR0jBBgwFoAUlxlv6Kyk
+        +sumyaeeQnM/VohpsnswPQYIKwYBBQUHAQEEMTAvMC0GCCsGAQUFBzAChiFodHRw
+        czovL2Jhby5uZWtvbGFicy5jYy92MS9wa2kvY2EwMwYDVR0fBCwwKjAooCagJIYi
+        aHR0cHM6Ly9iYW8ubmVrb2xhYnMuY2MvdjEvcGtpL2NybDAKBggqhkjOPQQDAwNp
+        ADBmAjEAqWDc5l33iyxmBUC/FIm1nN3P86ppLXMuUbOzLeUhFutDsOfVKuz0zUuK
+        Dcu66R/EAjEAmgw6NKgixFTuzZcE9UfBSflzvV7Sixbwbth+PK3pDongRmXhXrqW
+        /ZRcco4hg9wI
+        -----END CERTIFICATE-----
+  target:
+    configMap:
+      key: ca-certificates.crt

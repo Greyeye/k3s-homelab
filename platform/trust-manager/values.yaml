@@ -1,0 +1,6 @@
+crds:
+  enabled: true
+  keep: true
+# The Debian CA bundle, for Bundles with useDefaultCAs: true.
+defaultPackage:
+  enabled: true

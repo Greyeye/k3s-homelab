@@ -7,10 +7,6 @@ tallyman:
     repoURL: https://github.com/Greyeye/k3s-homelab.git
     argocdURL: https://argocd.nekolabs.cc
     rulesPath: ignore-rules.yaml
-  # HTTPS on Service port 443, with a certificate from the homelab CA
-  # (ClusterIssuer openbao) for the Service's names. Kargo trusts that CA.
+  # HTTPS on Service port 443, from Secret <app>-tls (templates/certificate.yaml).
   tls:
     enabled: true
-    certificate:
-      create: true
-      issuerRef: {kind: ClusterIssuer, name: openbao}

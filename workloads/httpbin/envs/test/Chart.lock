@@ -1,6 +1,6 @@
 dependencies:
 - name: httpbin
   repository: https://greyeyelabs.github.io/helm-charts
-  version: 2.17.0
-digest: sha256:921fee27e8fa4472e9e2bcfc85182df64896e59c13f1c15b2d480e351898acb1
-generated: "2026-12-26T04:57:16.352099025Z"
+  version: 2.18.0
+digest: sha256:c20979c97f5a6c2cf1d10321b17a885220c95d4b9874d9c6e007bd26a5c0168b
+generated: "2026-12-26T06:03:59.284986417Z"

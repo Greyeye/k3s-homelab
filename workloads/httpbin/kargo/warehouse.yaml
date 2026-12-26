@@ -1,0 +1,15 @@
+# httpbin chart releases from greyeyelabs/helm-charts. Versions below 2.16.0
+# predate the chart's current templates.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: httpbin
+  namespace: httpbin
+spec:
+  interval: 5m
+  subscriptions:
+    - chart:
+        repoURL: https://greyeyelabs.github.io/helm-charts
+        name: httpbin
+        semverConstraint: ">=2.16.0"
+        discoveryLimit: 5

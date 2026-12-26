@@ -53,6 +53,24 @@ Create these by hand for each of `tallyman-test` and `tallyman-prod`, in OpenBao
 The image and chart packages on ghcr.io must be public, or Argo CD and the cluster need pull credentials.
 Rules for what counts as an expected change are in `ignore-rules.yaml`.
 
+### httpbin: the Tallyman test app
+
+`workloads/httpbin` deploys the httpbin chart from greyeyelabs/helm-charts
+(httpbin-test.nekolabs.cc, httpbin.nekolabs.cc). Its `test` stage is gated by
+`tallyman-test`: Kargo pushes the new chart version to a `candidate/...` branch,
+asks Tallyman for a verdict, then pushes to `main` on `pass` or opens a PR on `review`
+and waits for it to be merged. Each chart release is a test case.
+
+Kargo reads Tallyman tokens from `sharedSecret('tallyman')`, one key per instance
+(`test`, `prod`). Copy each instance's `token` to OpenBao:
+
+| From | To (key `token`) |
+|---|---|
+| `secret/tallyman-test/config` | `secret/kargo-shared-resources/tallyman/test` |
+| `secret/tallyman-prod/config` | `secret/kargo-shared-resources/tallyman/prod` |
+
+A pipeline picks the instance with its `tallyman` var (`test` or `prod`).
+
 ## HTTP routing
 
 Web apps share the `lan` Gateway in the `gateway` namespace, served by Traefik on

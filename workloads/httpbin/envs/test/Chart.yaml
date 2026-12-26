@@ -1,0 +1,10 @@
+# Deploys httpbin from greyeyelabs/helm-charts. It exists to exercise Tallyman:
+# each chart release is a test case for its pass/review verdict. Kargo updates
+# the dependency version.
+apiVersion: v2
+name: httpbin-env
+version: 0.0.0
+dependencies:
+  - name: httpbin
+    repository: https://greyeyelabs.github.io/helm-charts
+    version: 2.16.0

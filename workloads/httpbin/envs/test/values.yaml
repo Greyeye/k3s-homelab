@@ -1,0 +1,13 @@
+# Values for the httpbin chart. Served by Traefik on the shared lan Gateway;
+# its wildcard certificate covers the hostname.
+httpbin:
+  httproute:
+    enabled: true
+    hostnames:
+      - httpbin-test.nekolabs.cc
+    parentRefs:
+      - group: gateway.networking.k8s.io
+        kind: Gateway
+        name: lan
+        namespace: gateway
+        sectionName: https

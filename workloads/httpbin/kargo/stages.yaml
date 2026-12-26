@@ -1,0 +1,336 @@
+# test: auto-promoted, and gated by Tallyman. The new chart version is pushed to
+# a candidate branch first; Tallyman diffs what Argo CD renders for it against
+# main. On "pass" the commit goes to main; on "review" Kargo opens a PR and
+# waits for it to be merged (closing it without merging fails the promotion).
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: validated-promote
+  namespace: httpbin
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/Greyeye/k3s-homelab.git
+    - name: chart
+      value: https://greyeyelabs.github.io/helm-charts
+    - name: chartName
+      value: httpbin
+    # Which Tallyman instance validates: test or prod. Picks its address and token.
+    - name: tallyman
+      value: test
+    # The stage that waits for a manual promotion after this one.
+    - name: nextStage
+      value: none
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: main
+            path: ./src
+    - uses: helm-update-chart
+      as: update
+      config:
+        path: ./src/workloads/${{ ctx.project }}/envs/${{ ctx.stage }}
+        charts:
+          - repository: ${{ vars.chart }}
+            name: ${{ vars.chartName }}
+            version: ${{ chartFrom(vars.chart, vars.chartName).Version }}
+    - uses: git-commit
+      as: commit
+      config:
+        path: ./src
+        message: "Promote ${{ ctx.project }} ${{ ctx.stage }} to ${{ chartFrom(vars.chart, vars.chartName).Version }}"
+    # Tallyman fetches candidate/* branches.
+    - uses: git-push
+      as: candidate
+      config:
+        path: ./src
+        targetBranch: candidate/${{ ctx.project }}-${{ ctx.stage }}/${{ ctx.promotion }}
+    - uses: http
+      as: validate
+      # Tallyman answers 502 when it cannot validate (Argo CD or git down):
+      # that is retried, never read as a verdict.
+      retry:
+        timeout: 10m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: http://tallyman-${{ vars.tallyman }}.tallyman-${{ vars.tallyman }}.svc/validate
+        timeout: 2m
+        headers:
+          - name: X-Tallyman-Token
+            value: ${{ sharedSecret('tallyman')[vars.tallyman] }}
+          - name: Content-Type
+            value: application/json
+        body: |
+          ${{ quote({
+            "app": ctx.project + "-" + ctx.stage,
+            "candidate": task.outputs.candidate.commit
+          }) }}
+        successExpression: response.status == 200
+        # A bad token or request will not fix itself.
+        failureExpression: response.status == 400 || response.status == 401
+        outputs:
+          - name: result
+            fromExpression: response.body.result
+          - name: reasons
+            fromExpression: response.body.reasons
+    # pass: straight to main. The local branch is main, with the candidate commit.
+    - uses: git-push
+      as: push-main
+      if: ${{ success() && task.outputs.validate?.result == 'pass' }}
+      config:
+        path: ./src
+    # review: a PR from the candidate branch, then wait for someone to merge it.
+    - uses: git-open-pr
+      as: open-pr
+      if: ${{ success() && task.outputs.validate?.result == 'review' }}
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        sourceBranch: ${{ task.outputs.candidate.branch }}
+        targetBranch: main
+        title: "Review: promote ${{ ctx.project }} ${{ ctx.stage }} to ${{ chartFrom(vars.chart, vars.chartName).Version }}"
+        description: |
+          Tallyman flagged this promotion for review.
+
+          ${{ join(task.outputs.validate.reasons, "\n") }}
+
+          Merging promotes it; closing it without merging fails the promotion.
+          Kargo promotion: ${{ ctx.uiBaseUrl }}/project/${{ ctx.project }}/promotion/${{ ctx.promotion }}
+    - uses: http
+      as: slack-review
+      if: ${{ success() && task.outputs.validate?.result == 'review' }}
+      # A Slack problem must not fail the promotion.
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":mag: *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* needs a review before it goes to *" + ctx.stage + "*: "
+              + join(task.outputs.validate.reasons, "; ")
+              + " <" + task.outputs['open-pr'].pr.url + "|Open PR>"
+          }) }}
+        # Slack answers 200 even for errors.
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+    - uses: git-wait-for-pr
+      as: wait-for-pr
+      if: ${{ success() && task.outputs.validate?.result == 'review' }}
+      retry:
+        timeout: 72h
+        errorThreshold: 5
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        prNumber: ${{ task.outputs['open-pr'].pr.id }}
+    # No desiredRevision: both stages follow main, which also gets other commits.
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.project }}-${{ ctx.stage }}
+    - uses: http
+      as: slack-success
+      if: ${{ success() }}
+      # A Slack problem must not fail the promotion.
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":white_check_mark: *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* is on *" + ctx.stage + "*"
+              + " (Tallyman: " + task.outputs.validate.result + ")"
+              + (vars.nextStage == "none" ? "." : " and ready to promote to *" + vars.nextStage + "*.")
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "|Open Kargo>"
+          }) }}
+        # Slack answers 200 even for errors.
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+    - uses: http
+      as: slack-failure
+      if: ${{ failure() }}
+      # A Slack problem must not fail the promotion.
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":x: Promoting *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* to *" + ctx.stage + "* failed."
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "/promotion/" + ctx.promotion + "|See why>"
+          }) }}
+        # Slack answers 200 even for errors.
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+---
+# prod: promoted by hand, so no Tallyman gate; same as the other workloads.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: promote
+  namespace: httpbin
+spec:
+  vars:
+    - name: gitRepo
+      value: https://github.com/Greyeye/k3s-homelab.git
+    - name: chart
+      value: https://greyeyelabs.github.io/helm-charts
+    - name: chartName
+      value: httpbin
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitRepo }}
+        checkout:
+          - branch: main
+            path: ./src
+    - uses: helm-update-chart
+      as: update
+      config:
+        path: ./src/workloads/${{ ctx.project }}/envs/${{ ctx.stage }}
+        charts:
+          - repository: ${{ vars.chart }}
+            name: ${{ vars.chartName }}
+            version: ${{ chartFrom(vars.chart, vars.chartName).Version }}
+    - uses: git-commit
+      config:
+        path: ./src
+        message: "Promote ${{ ctx.project }} ${{ ctx.stage }} to ${{ chartFrom(vars.chart, vars.chartName).Version }}"
+    - uses: git-push
+      config:
+        path: ./src
+    - uses: argocd-update
+      config:
+        apps:
+          - name: ${{ ctx.project }}-${{ ctx.stage }}
+    - uses: http
+      as: slack-success
+      if: ${{ success() }}
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":white_check_mark: *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* is on *" + ctx.stage + "*."
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "|Open Kargo>"
+          }) }}
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+    - uses: http
+      as: slack-failure
+      if: ${{ failure() }}
+      continueOnError: true
+      retry:
+        timeout: 1m
+        errorThreshold: 3
+      config:
+        method: POST
+        url: https://slack.com/api/chat.postMessage
+        timeout: 10s
+        headers:
+          - name: Authorization
+            value: Bearer ${{ sharedSecret('slack').token }}
+          - name: Content-Type
+            value: application/json; charset=utf-8
+        body: |
+          ${{ quote({
+            "channel": sharedSecret('slack').channel,
+            "unfurl_links": false,
+            "text": ":x: Promoting *" + ctx.project + " " + chartFrom(vars.chart, vars.chartName).Version + "* to *" + ctx.stage + "* failed."
+              + " <" + ctx.uiBaseUrl + "/project/" + ctx.project + "/promotion/" + ctx.promotion + "|See why>"
+          }) }}
+        failureExpression: response.status == 200 && response.body.ok != true
+        successExpression: response.status == 200 && response.body.ok == true
+        errorExpression: response.body.error
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: test
+  namespace: httpbin
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: httpbin
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: validated-promote
+          as: promote
+          vars:
+            - name: nextStage
+              value: prod
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: httpbin
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: httpbin
+      sources:
+        stages:
+          - test
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: promote
+          as: promote

@@ -1,0 +1,34 @@
+# Lets every Kargo project ask Tallyman for a verdict. sharedSecret('tallyman')
+# has one key per Tallyman instance, holding that instance's token:
+# sharedSecret('tallyman').test for tallyman-test, .prod for tallyman-prod.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: tallyman
+  namespace: kargo-shared-resources
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: openbao
+  target:
+    name: tallyman
+    template:
+      metadata:
+        labels:
+          kargo.akuity.io/cred-type: generic
+      data:
+        test: "{{ .test | trim }}"
+        prod: "{{ .prod | trim }}"
+  data:
+    - secretKey: test
+      remoteRef:
+        key: kargo-shared-resources/tallyman/test
+        property: token
+    - secretKey: prod
+      remoteRef:
+        key: kargo-shared-resources/tallyman/prod
+        property: token

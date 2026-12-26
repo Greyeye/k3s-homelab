@@ -1,0 +1,22 @@
+# Tallyman's HTTPS certificate, from the homelab CA (ClusterIssuer openbao),
+# for the Service's names. The tallyman chart mounts Secret <app>-tls and
+# reloads it when cert-manager renews it. Kargo and Traefik trust this CA.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: tallyman
+  annotations:
+    # Issued before the chart's Deployment (wave 0), which mounts it.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  secretName: {{ .Release.Name }}-tls
+  dnsNames:
+    - {{ .Release.Name }}
+    - {{ .Release.Name }}.{{ .Release.Namespace }}
+    - {{ .Release.Name }}.{{ .Release.Namespace }}.svc
+    - {{ .Release.Name }}.{{ .Release.Namespace }}.svc.cluster.local
+  duration: 2160h     # 90 days
+  renewBefore: 720h   # 30 days
+  privateKey: {algorithm: ECDSA, size: 384}
+  usages: [server auth, digital signature]
+  issuerRef: {kind: ClusterIssuer, name: openbao}

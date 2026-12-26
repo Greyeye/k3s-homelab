@@ -6,4 +6,4 @@ version: 0.0.0
 dependencies:
   - name: tallyman
     repository: oci://ghcr.io/greyeye/charts
-    version: 0.3.0
+    version: 0.4.0

@@ -29,6 +29,10 @@ api:
 controller:
   rollouts:
     integrationEnabled: false
+  # Trust the homelab CA (platform/trust-manager) on top of the public CAs, so
+  # steps such as http can call in-cluster services over HTTPS.
+  cabundle:
+    configMapName: homelab-ca
 # Receives webhooks from GitHub and registries, which cannot reach the LAN.
 externalWebhooksServer:
   enabled: false

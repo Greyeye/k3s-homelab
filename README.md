@@ -115,6 +115,33 @@ Runs as one replica with its data on the TNAS over NFS (192.168.0.11,
 `openbao-unseal` Secret (key `key`) in the `openbao` namespace, created by hand.
 Losing that key makes the data unreadable.
 
+## TLS inside the cluster
+
+ClusterIssuer `openbao` signs certificates with OpenBao's intermediate CA
+(set up in tofu-homelab, `openbao/pki.tf`). Any name is allowed, so a
+Certificate can use the Service's names:
+
+```yaml
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: myapp-tls
+spec:
+  secretName: myapp-tls
+  dnsNames: [myapp, myapp.myapp-prod.svc, myapp.myapp-prod.svc.cluster.local]
+  privateKey: {algorithm: ECDSA, size: 384}
+  issuerRef: {kind: ClusterIssuer, name: openbao}
+```
+
+trust-manager puts the root CA in a ConfigMap in every namespace:
+
+| ConfigMap | Key | Contains | Use |
+|---|---|---|---|
+| `homelab-ca` | `ca.crt` | homelab root only | a client's CA file or `caBundle` |
+| `homelab-ca-bundle` | `ca-certificates.crt` | public CAs + homelab root | mount over `/etc/ssl/certs/ca-certificates.crt`, or set `SSL_CERT_FILE` |
+
+The intermediate CA expires on 25 Dec 2031; sign a new one before then.
+
 ## Bootstrapping a new cluster
 
 Install each component with Helm, using the versions in the `app.yaml` files, in

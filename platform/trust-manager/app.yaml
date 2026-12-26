@@ -1,0 +1,5 @@
+# In cert-manager's namespace, trust-manager's default source namespace.
+namespace: cert-manager
+repoURL: quay.io/jetstack/charts
+chart: trust-manager
+version: "v0.26.0"

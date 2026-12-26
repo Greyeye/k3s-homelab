@@ -1,0 +1,55 @@
+# Private CA for TLS inside the cluster: OpenBao's intermediate CA (pki-int),
+# set up in tofu-homelab (openbao/pki.tf). Any name is allowed, including
+# <service>.<namespace>.svc. Clients trust it through trust-manager's Bundle
+# homelab-ca (platform/trust-manager).
+#
+# cert-manager logs in to OpenBao with a short-lived token for the service
+# account openbao-issuer. OpenBao's login role cert-manager accepts only that
+# account, with the audience vault://openbao (this issuer's name).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-issuer
+  namespace: cert-manager
+---
+# Lets the cert-manager controller request tokens for openbao-issuer.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: openbao-issuer-token
+  namespace: cert-manager
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["openbao-issuer"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openbao-issuer-token
+  namespace: cert-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: openbao-issuer-token
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: openbao
+spec:
+  vault:
+    # Let's Encrypt certificate, so no caBundle is needed.
+    server: https://bao.nekolabs.cc
+    path: pki-int/sign/cert-manager
+    auth:
+      kubernetes:
+        mountPath: /v1/auth/kubernetes
+        role: cert-manager
+        serviceAccountRef:
+          name: openbao-issuer

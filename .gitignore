@@ -5,3 +5,7 @@
 .env*
 kubeconfig*
 *.secret.yaml
+
+# Charts that Kargo's helm-update-chart downloads next to Chart.lock. Argo CD
+# fetches dependencies itself from Chart.lock, so they need not be committed.
+workloads/*/envs/*/charts/

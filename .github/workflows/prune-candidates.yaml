@@ -1,0 +1,43 @@
+# Deletes Kargo's candidate/* branches once they are no longer needed. A
+# candidate that Tallyman passes is pushed to main and never becomes a PR, so
+# GitHub's "delete head branch on merge" does not remove it.
+#
+# Kept: branches with an open PR (a promotion waiting for review) and branches
+# younger than a day (a promotion may still be running).
+name: Prune candidate branches
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old candidate branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cutoff=$(date -u -d '1 day ago' +%s)
+          gh api --paginate "repos/$REPO/git/matching-refs/heads/candidate/" \
+            --jq '.[] | "\(.ref) \(.object.sha)"' |
+          while read -r ref sha; do
+            branch=${ref#refs/heads/}
+            open=$(gh pr list -R "$REPO" --head "$branch" --state open --json number --jq length)
+            if [ "$open" != 0 ]; then
+              echo "keep $branch: open PR"
+              continue
+            fi
+            when=$(gh api "repos/$REPO/commits/$sha" --jq .commit.committer.date)
+            if [ "$(date -u -d "$when" +%s)" -gt "$cutoff" ]; then
+              echo "keep $branch: younger than a day"
+              continue
+            fi
+            echo "delete $branch"
+            gh api -X DELETE "repos/$REPO/git/$ref"
+          done

@@ -42,6 +42,7 @@ spec:
         apps:
           - name: ${{ ctx.project }}-${{ ctx.stage }}
     - uses: http
+      as: slack-success
       if: ${{ success() }}
       # A Slack problem must not fail the promotion.
       continueOnError: true
@@ -70,6 +71,7 @@ spec:
         successExpression: response.status == 200 && response.body.ok == true
         errorExpression: response.body.error
     - uses: http
+      as: slack-failure
       if: ${{ failure() }}
       # A Slack problem must not fail the promotion.
       continueOnError: true

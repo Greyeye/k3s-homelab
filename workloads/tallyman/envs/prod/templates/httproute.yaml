@@ -13,4 +13,5 @@ spec:
     - backendRefs:
         # The tallyman chart names its Service after the release (the Argo CD app).
         - name: {{ .Release.Name }}
-          port: 80
+          # HTTPS; backendtlspolicy.yaml makes Traefik check its certificate.
+          port: 443

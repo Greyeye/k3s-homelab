@@ -1,0 +1,19 @@
+# Traefik connects to Tallyman over HTTPS and checks its certificate against
+# the homelab CA (ConfigMap homelab-ca, from trust-manager) for the Service's
+# in-cluster name.
+apiVersion: gateway.networking.k8s.io/v1
+kind: BackendTLSPolicy
+metadata:
+  name: tallyman
+spec:
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: {{ .Release.Name }}
+      sectionName: https
+  validation:
+    caCertificateRefs:
+      - group: ""
+        kind: ConfigMap
+        name: homelab-ca
+    hostname: {{ .Release.Name }}.{{ .Release.Namespace }}.svc

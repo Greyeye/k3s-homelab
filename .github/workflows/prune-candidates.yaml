@@ -2,12 +2,14 @@
 # candidate that Tallyman passes is pushed to main and never becomes a PR, so
 # GitHub's "delete head branch on merge" does not remove it.
 #
-# Kept: branches with an open PR (a promotion waiting for review) and branches
-# younger than a day (a promotion may still be running).
+# A candidate is only needed while its promotion runs (minutes) or while its
+# review PR is open. Kept: branches with an open PR, and branches younger than
+# an hour (a promotion may still be running, or a failed one being looked at).
+# Fewer branches also means less for Tallyman to fetch on every validation.
 name: Prune candidate branches
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          cutoff=$(date -u -d '1 day ago' +%s)
+          cutoff=$(date -u -d '1 hour ago' +%s)
           gh api --paginate "repos/$REPO/git/matching-refs/heads/candidate/" \
             --jq '.[] | "\(.ref) \(.object.sha)"' |
           while read -r ref sha; do
@@ -35,7 +37,7 @@ jobs:
             fi
             when=$(gh api "repos/$REPO/commits/$sha" --jq .commit.committer.date)
             if [ "$(date -u -d "$when" +%s)" -gt "$cutoff" ]; then
-              echo "keep $branch: younger than a day"
+              echo "keep $branch: younger than an hour"
               continue
             fi
             echo "delete $branch"

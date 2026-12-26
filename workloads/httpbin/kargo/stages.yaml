@@ -71,13 +71,35 @@ spec:
         successExpression: response.status == 200
         # A bad token or request will not fix itself.
         failureExpression: response.status == 400 || response.status == 401
+        # Everything Tallyman returns, so the Kargo UI shows the whole result.
         outputs:
+          # pass or review.
           - name: result
             fromExpression: response.body.result
-          # One line per unexpected change, e.g. "Deployment/ns/app spec.replicas: 1 → 2".
+          # Why a review is needed, one line each, e.g.
+          # "Deployment/ns/app spec.replicas: 1 → 2". Empty on pass.
           - name: reasons
             fromExpression: response.body.reasons
-          # The whole report as Markdown (Tallyman 0.2.0 and later).
+          # The commits compared: main HEAD and the candidate.
+          - name: base
+            fromExpression: response.body.base
+          - name: candidate
+            fromExpression: response.body.candidate
+          # Objects only in the candidate, or only on main.
+          - name: added
+            fromExpression: response.body.added
+          - name: removed
+            fromExpression: response.body.removed
+          # Changes that match no ignore rule: object, path, old, new.
+          - name: diff
+            fromExpression: response.body.diff
+          # Changes that matched an ignore rule, with the rule.
+          - name: ignored
+            fromExpression: response.body.ignored
+          # Secrets, by name only: never compared.
+          - name: excluded
+            fromExpression: response.body.excluded
+          # All of the above as Markdown; used as the review PR's description.
           - name: markdown
             fromExpression: response.body.markdown
     # pass: straight to main. The local branch is main, with the candidate commit.

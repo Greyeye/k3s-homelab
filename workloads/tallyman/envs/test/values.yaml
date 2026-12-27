@@ -10,3 +10,8 @@ tallyman:
   # HTTPS on Service port 443, from Secret <app>-tls (templates/certificate.yaml).
   tls:
     enabled: true
+  # Only answer requests from a Kargo promotion that is running now. The RBAC
+  # to read Promotions is in platform/kargo/manifests/tallyman.yaml: this
+  # project may not create Roles outside <app>-<stage>.
+  kargo:
+    verify: true

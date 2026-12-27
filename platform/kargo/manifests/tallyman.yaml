@@ -32,3 +32,29 @@ spec:
       remoteRef:
         key: kargo-shared-resources/tallyman/prod
         property: token
+---
+# Tallyman (--kargo-verify) reads the Promotion a request names, so a token
+# alone cannot ask about other apps or old commits. One Role per Kargo project
+# that calls Tallyman: get only, so Tallyman cannot list promotions.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tallyman-promotions
+  namespace: httpbin
+rules:
+  - apiGroups: [kargo.akuity.io]
+    resources: [promotions]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tallyman-promotions
+  namespace: httpbin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tallyman-promotions
+subjects:
+  - {kind: ServiceAccount, name: tallyman-test, namespace: tallyman-test}
+  - {kind: ServiceAccount, name: tallyman-prod, namespace: tallyman-prod}

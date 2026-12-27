@@ -63,14 +63,18 @@ spec:
             value: ${{ sharedSecret('tallyman')[vars.tallyman] }}
           - name: Content-Type
             value: application/json
+        # Tallyman checks the request against this promotion (--kargo-verify):
+        # it must be running, and the candidate must be the tip of its branch.
         body: |
           ${{ quote({
+            "project": ctx.project,
+            "promotion": ctx.promotion,
             "app": ctx.project + "-" + ctx.stage,
             "candidate": task.outputs.candidate.commit
           }) }}
         successExpression: response.status == 200
-        # A bad token or request will not fix itself.
-        failureExpression: response.status == 400 || response.status == 401
+        # A bad token, a bad request or one Tallyman refused (403) will not fix itself.
+        failureExpression: response.status == 400 || response.status == 401 || response.status == 403
         # Everything Tallyman returns, so the Kargo UI shows the whole result.
         outputs:
           # pass or review.

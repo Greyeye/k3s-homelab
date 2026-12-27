@@ -1,6 +1,6 @@
 dependencies:
 - name: tallyman
   repository: oci://ghcr.io/greyeye/charts
-  version: 0.5.2
-digest: sha256:621af54574a13c9170491b7b0521dcacbb118821d9a66d4204bf49a94cfa40a2
-generated: "2026-12-27T05:55:12.711458805Z"
+  version: 0.6.0
+digest: sha256:b8fc8d60b4cc9f3289f9b95ae620fd51774ceabc6419acecf72abdaa330ab5cc
+generated: "2026-12-27T19:41:26.95846027Z"

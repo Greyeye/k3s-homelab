@@ -1,6 +1,7 @@
 # Values for the httpbin chart. Served by Traefik on the shared lan Gateway;
 # its wildcard certificate covers the hostname.
 httpbin:
+  replicaCount: 1
   httproute:
     enabled: true
     hostnames:

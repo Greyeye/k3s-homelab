@@ -131,7 +131,9 @@ spec:
           Kargo promotion: ${{ ctx.uiBaseUrl }}/project/${{ ctx.project }}/promotion/${{ ctx.promotion }}
     - uses: http
       as: slack-review
-      if: ${{ success() && task.outputs.validate?.result == 'review' }}
+      # Only when git-open-pr made a PR: it skips itself, with no output, when
+      # the candidate has nothing to merge.
+      if: ${{ success() && task.outputs.validate?.result == 'review' && task.outputs['open-pr']?.pr != nil }}
       # A Slack problem must not fail the promotion.
       continueOnError: true
       retry:
@@ -160,7 +162,9 @@ spec:
         errorExpression: response.body.error
     - uses: git-wait-for-pr
       as: wait-for-pr
-      if: ${{ success() && task.outputs.validate?.result == 'review' }}
+      # Only when git-open-pr made a PR: it skips itself, with no output, when
+      # the candidate has nothing to merge.
+      if: ${{ success() && task.outputs.validate?.result == 'review' && task.outputs['open-pr']?.pr != nil }}
       retry:
         timeout: 72h
         errorThreshold: 5
